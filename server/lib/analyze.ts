@@ -1,0 +1,63 @@
+import { AnalyzeRequest, AnalyzeResult } from './schema.js';
+import { checkRateLimit } from './rateLimit.js';
+
+/** Calls the model and returns its raw JSON text. Injected so it can be faked in tests. */
+export type Generate = (req: AnalyzeRequest) => Promise<string | undefined>;
+
+export type HandlerEnv = { appToken?: string };
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+const FALLBACK: AnalyzeResult = {
+  type: 'other',
+  confidence: 0,
+  language: 'en',
+  title: 'Unreadable photo',
+  summary: 'Nothing useful could be read from this photo.',
+  rawText: '',
+  lowConfidenceFields: [],
+  event: null,
+  contact: null,
+  place: null,
+  receipt: null,
+  link: null,
+  text: null,
+};
+
+export async function handleAnalyze(request: Request, generate: Generate, env: HandlerEnv): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  if (env.appToken && request.headers.get('x-snapact-token') !== env.appToken) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
+  const parsed = AnalyzeRequest.safeParse(body);
+  if (!parsed.success) return json({ error: 'bad_request', detail: parsed.error.issues[0]?.message }, 400);
+
+  const limit = checkRateLimit(parsed.data.deviceId);
+  if (!limit.ok) return json({ error: 'rate_limited', retryAfterSec: limit.retryAfterSec }, 429, { 'retry-after': String(limit.retryAfterSec) });
+
+  let text: string | undefined;
+  try {
+    text = await generate(parsed.data);
+  } catch (e) {
+    const status = typeof e === 'object' && e && 'status' in e ? Number((e as { status: unknown }).status) : 0;
+    if (status === 429) return json({ error: 'ai_busy', retryAfterSec: 60 }, 429, { 'retry-after': '60' });
+    if (status === 400) return json({ error: 'ai_rejected' }, 422);
+    return json({ error: 'ai_unavailable' }, 502);
+  }
+
+  try {
+    const result = AnalyzeResult.parse(JSON.parse(text ?? ''));
+    return json({ result });
+  } catch {
+    // The model broke the schema: answer with a safe "other" result instead of failing.
+    return json({ result: FALLBACK, warning: 'schema_mismatch' });
+  }
+}
