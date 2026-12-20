@@ -48,9 +48,14 @@ export async function handleAnalyze(request: Request, generate: Generate, env: H
     text = await generate(parsed.data);
   } catch (e) {
     const status = typeof e === 'object' && e && 'status' in e ? Number((e as { status: unknown }).status) : 0;
-    if (status === 429) return json({ error: 'ai_busy', retryAfterSec: 60 }, 429, { 'retry-after': '60' });
-    if (status === 400) return json({ error: 'ai_rejected' }, 422);
-    return json({ error: 'ai_unavailable' }, 502);
+    // Gemini's error text names the problem (wrong model, bad key…) and never contains the key itself.
+    const detail = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    console.error('Gemini call failed', status, detail);
+    if (status === 429) return json({ error: 'ai_busy', retryAfterSec: 60, detail }, 429, { 'retry-after': '60' });
+    if (status === 404) return json({ error: 'model_not_found', detail }, 502);
+    if (status === 401 || status === 403) return json({ error: 'bad_api_key', detail }, 502);
+    if (status === 400) return json({ error: 'ai_rejected', detail }, 422);
+    return json({ error: 'ai_unavailable', status, detail }, 502);
   }
 
   try {

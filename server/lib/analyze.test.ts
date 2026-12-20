@@ -62,3 +62,10 @@ test('rate limits one device after 8 calls in a minute', async () => {
   for (let i = 0; i < 9; i++) last = (await handleAnalyze(post(body()), async () => JSON.stringify(valid), {})).status;
   assert.equal(last, 429);
 });
+
+test('explains a wrong model name', async () => {
+  const res = await handleAnalyze(post(body()), async () => { throw Object.assign(new Error('models/x is not found'), { status: 404 }); }, {});
+  const j = await res.json();
+  assert.equal(j.error, 'model_not_found');
+  assert.match(j.detail, /not found/);
+});
