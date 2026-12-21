@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "snapact",
+    "name": "SnapAct",
     "slug": "snapact",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,31 +12,92 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFF8F5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "predictiveBackGestureEnabled": false,
+      "package": "dev.snapact.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#160A08",
+          "image": "./assets/images/splash-icon-dark.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#160A08",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SnapAct uses the camera to photograph posters, cards and receipts you want to act on.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SnapAct opens photos you choose so it can read them.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": [
+            "image/*"
+          ],
+          "disableIOS": true
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "SnapAct adds events you confirm to your calendar, so you can undo them."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "SnapAct saves contacts you confirm to your phone, so you can undo them."
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "platforms": [
+      "android"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "392c5019-3e75-4dd1-af19-51ef1573e27d"
+      }
     }
   }
 }
